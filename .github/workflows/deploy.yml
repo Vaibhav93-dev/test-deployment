@@ -1,0 +1,61 @@
+
+name: SFMC Consent System - Test Deployment
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout source repository
+      - name: Checkout Source Repository
+        uses: actions/checkout@v6
+
+      # Step 2: Generate GitHub App installation token
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: sfmc-consent-deployment-target
+          permission-contents: write
+
+      # Step 3: Checkout target repository
+      - name: Checkout Target Repository
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ github.repository_owner }}/sfmc-consent-deployment-target
+          token: ${{ steps.app-token.outputs.token }}
+          path: target
+
+      # Step 4: Deploy sample asset
+      - name: Deploy SFMC Consent Asset
+        run: |
+          mkdir -p target/deployments/test
+
+          cp assets/sample-config.json \
+            target/deployments/test/sample-config.json
+
+      # Step 5: Commit and push deployed asset
+      - name: Publish Deployment
+        run: |
+          cd target
+
+          git config user.name "SFMC Deployment Bot"
+          git config user.email "sfmc-deployment-bot@users.noreply.github.com"
+
+          git add deployments/test/sample-config.json
+
+          if git diff --cached --quiet; then
+            echo "No changes to deploy."
+          else
+            git commit -m "Deploy SFMC Consent System test asset"
+            git push origin HEAD:main
+          fi
