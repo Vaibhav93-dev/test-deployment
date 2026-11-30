@@ -1,0 +1,6 @@
+{
+  "application": "SFMC-Consent-Sys",
+  "environment": "TEST",
+  "deploymentVersion": "1.0.0",
+  "description": "Sample deployment using GitHub App"
+}
